@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turjo's Funny Mood Bot 😎</title>
+    
+    <!-- Google Fonts লিঙ্ক ঠিক করা হয়েছে -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #0f0f1e;
+            --neon: #00ffea;
+            --purple: #9d00ff;
+            --text: #e0e0ff;
+        }
+        
+        body {
+            margin: 0;
+            font-family: 'Roboto Mono', monospace;
+            background: var(--bg);
+            color: var(--text);
+            text-align: center;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 4rem;
+            color: var(--neon);
+            text-shadow: 0 0 20px var(--neon);
+            animation: glow 2s infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { text-shadow: 0 0 10px var(--neon); }
+            to { text-shadow: 0 0 30px var(--neon), 0 0 50px var(--purple); }
+        }
+        
+        #video {
+            width: 100%;
+            max-width: 640px;
+            border: 4px solid var(--neon);
+            border-radius: 20px;
+            box-shadow: 0 0 30px var(--neon);
+            margin: 20px 0;
+        }
+        
+        canvas {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            border-radius: 20px;
+        }
+        
+        .video-container {
+            position: relative;
+            display: inline-block;
+        }
+        
+        #bot-speech {
+            font-size: 1.5rem;
+            margin: 30px;
+            padding: 20px;
+            background: rgba(0, 255, 234, 0.1);
+            border-radius: 15px;
+            min-height: 100px;
+            animation: fadeIn 1s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .about {
+            margin-top: 100px;
+            padding: 50px;
+            background: #1a1a2e;
+            border-top: 2px solid var(--neon);
+        }
+        
+        @media (max-width: 768px) {
+            h1 { font-size: 2.5rem; }
+            #bot-speech { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Turjo's Mood Bot 😎</h1>
+        <p>ক্যামেরা অন করো, আমি তোমার মুড দেখে মজার কথা বলবো!</p>
+        
+        <div class="video-container">
+            <video id="video" autoplay muted playsinline></video>
+            <canvas id="canvas"></canvas>
+        </div>
+        
+        <div id="bot-speech">লোড হচ্ছে... ক্যামেরা অন করার অনুমতি দাও 😄</div>
+        
+        <section class="about">
+            <h2>About Me</h2>
+            <p>একদম ঠিক! আমি টুরজো, চিট কোডার 😎। তোমার মুড দেখে মজা করি। থ্যাঙ্কস ভিজিট করার জন্য! P.S: যদি কোড ভাঙ্গে, ইচ্ছা করে করা 😉</p>
+        </section>
+    </div>
+
+    <!-- TensorFlow.js এবং face-api.js CDN ঠিক করা হয়েছে -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+    <script>
+        // মজার বাংলা ডায়লগস
+        const dialogues = {
+            happy: [
+                "মুড তো একদম চাঙ্গা! টুরজো বলছিলো তুই আজকে পেট ভরে খাইছিস 😆",
+                "হাসি দেখে মনে হচ্ছে লটারি লেগেছে! 🎉",
+                "তোর হাসি দেখে টুরজো বলল, এই ছেলে নেশায় আছে নাকি! 😜",
+                "এত খুশি কেন রে? কোনো সিক্রেট? 😏"
+            ],
+            sad: [
+                "এই মন খারাপ করে বসে আছিস কেন! টুরজো তো কাঁদবে এখন 😂",
+                "চিন্তা কইরো না, সব ঠিক হইবো। চা খা 😌",
+                "দেইখা তো মনে হয় exam e fail করছস 🙄",
+                "মন খারাপ? আয় হাগ করি 🤗"
+            ],
+            angry: [
+                "রাগ কইরা লাল হইয়া গেছিস! শান্ত হ, টুরজো ভয় পাইতেছে 😱",
+                "কে রাগাইলো রে? বল নাম, আমি হ্যাক করুম 😈",
+                "এত রাগ করলে চুল পাকবো আগে 😂",
+                "শান্ত হ ভাই, গভীর শ্বাস নে 😤"
+            ],
+            neutral: [
+                "চোখে চোখ রাখলে প্রেম হইব না ভাই, mood detect হইব! 👀",
+                "চিন্তা কইরো না, তোর মুখে এখনো টানটান টান আছে 😎",
+                "নিউট্রাল মুড? বিরক্তিকর না তো? 😴",
+                "টুরজো বলতেছে, একটা সেলফি তুল 😜"
+            ]
+        };
+
+        let mentionCount = 0;
+
+        function getDialogue(mood) {
+            const list = dialogues[mood] || dialogues.neutral;
+            let text = list[Math.floor(Math.random() * list.length)];
+
+            // গড়ে ৩০% চান্সে Turjo mention (প্রতি ১০টার মধ্যে ~৩ বার)
+            if (Math.random() < 0.3 && mentionCount < 3) {
+                mentionCount++;
+                if (!text.includes("টুরজো")) {
+                    text = "টুরজো বলছিলো, " + text.charAt(0).toLowerCase() + text.slice(1);
+                }
+            }
+            if (mentionCount >= 3) mentionCount = 0;
+
+            return text;
+        }
+
+        function speak(text) {
+            const speech = document.getElementById('bot-speech');
+            speech.textContent = text;
+            speech.style.animation = 'none';
+            speech.offsetHeight; // reflow trigger
+            speech.style.animation = 'fadeIn 1s';
+        }
+
+        async function main() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                await new Promise(resolve => video.onloadedmetadata = resolve);
+
+                canvas.width = video.videoWidth || 640;
+                canvas.height = video.videoHeight || 480;
+
+                // মডেল লোড – weights এর সঠিক CDN URL
+                await faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/gh/justadudewhacks/face-api.js@master/weights');
+                await faceapi.nets.faceExpressionNet.loadFromUri('https://cdn.jsdelivr.net/gh/justadudewhacks/face-api.js@master/weights');
+
+                speak("ক্যামেরা চালু! এখন তোর মুখ দেখি 😄");
+
+                setInterval(async () => {
+                    const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+                        .withFaceExpressions();
+
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                    if (detections.length > 0) {
+                        const best = detections[0];
+                        const expressions = best.expressions;
+                        const mood = Object.keys(expressions).reduce((a, b) => expressions[a] > expressions[b] ? a : b);
+
+                        const dialogue = getDialogue(mood);
+                        speak(dialogue);
+
+                        const box = best.detection.box;
+                        ctx.strokeStyle = '#00ffea';
+                        ctx.lineWidth = 5;
+                        ctx.strokeRect(box.x, box.y, box.width, box.height);
+                    } else {
+                        speak("মুখ দেখাচ্ছিস না রে! কোথায় গেলি? 👀");
+                    }
+                }, 1500);
+            } catch (err) {
+                console.error(err);
+                speak("ক্যামেরা অ্যাক্সেস দিতে সমস্যা 😢। HTTPS সার্ভারে চালাও অথবা লোকাল ফাইল থেকে না।");
+            }
+        }
+
+        main();
+    </script>
+</body>
+</html>
